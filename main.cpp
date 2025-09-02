@@ -1,7 +1,5 @@
 #include <iostream>
-#include <vector>
 #include <string>
-#include <iomanip>
 using namespace std;
 
 struct Cliente {
@@ -17,11 +15,17 @@ struct Transaccion {
     double nuevoSaldo;
 };
 
-vector<Cliente> clientes;
-vector<Transaccion> historial;
+const int MAX_CLIENTES = 100;
+const int MAX_TRANSACCIONES = 500;
+
+Cliente clientes[MAX_CLIENTES];
+int numClientes = 0;
+
+Transaccion historial[MAX_TRANSACCIONES];
+int numTransacciones = 0;
 
 int buscarCliente(const string& nombre) {
-    for (int i = 0; i < clientes.size(); i++) {
+    for (int i = 0; i < numClientes; i++) {
         if (clientes[i].nombre == nombre) {
             return i;
         }
@@ -29,9 +33,16 @@ int buscarCliente(const string& nombre) {
     return -1;
 }
 
+void registrarTransaccion(string tipo, string origen, string destino, double monto, double nuevoSaldo) {
+    if (numTransacciones < MAX_TRANSACCIONES) {
+        historial[numTransacciones] = {tipo, origen, destino, monto, nuevoSaldo};
+        numTransacciones++;
+    }
+}
+
 void agregarCliente() {
-    if (clientes.size() >= 100) {
-        cout << "Error: No se pueden agregar más clientes (límite alcanzado)." << endl;
+    if (numClientes >= MAX_CLIENTES) {
+        cout << "Error: No se pueden agregar mas clientes (limite alcanzado)." << endl;
         return;
     }
     string nombre;
@@ -41,17 +52,19 @@ void agregarCliente() {
         cout << "El cliente ya existe." << endl;
         return;
     }
-    clientes.push_back({nombre, 0.0});
+    clientes[numClientes].nombre = nombre;
+    clientes[numClientes].saldo = 0;
+    numClientes++;
     cout << "Cliente agregado exitosamente." << endl;
 }
 
 void listarClientes() {
-    if (clientes.empty()) {
+    if (numClientes == 0) {
         cout << "No hay clientes registrados." << endl;
         return;
     }
-    for (const auto& c : clientes) {
-        cout << c.nombre << " " << fixed << setprecision(2) << c.saldo << endl;
+    for (int i = 0; i < numClientes; i++) {
+        cout << clientes[i].nombre << " " << clientes[i].saldo << endl;
     }
 }
 
@@ -68,9 +81,7 @@ void consignar() {
     cout << "Monto a consignar= ";
     cin >> monto;
     clientes[idx].saldo += monto;
-
-    historial.push_back({"Consignar", nombre, "-", monto, clientes[idx].saldo});
-
+    registrarTransaccion("Consignar", nombre, "-", monto, clientes[idx].saldo);
     cout << "Consignacion exitosa." << endl;
 }
 
@@ -91,9 +102,7 @@ void retirar() {
         return;
     }
     clientes[idx].saldo -= monto;
-
-    historial.push_back({"Retirar", nombre, "-", monto, clientes[idx].saldo});
-
+    registrarTransaccion("Retirar", nombre, "-", monto, clientes[idx].saldo);
     cout << "Retiro exitoso." << endl;
 }
 
@@ -118,29 +127,30 @@ void transferir() {
     }
     clientes[idxOrigen].saldo -= monto;
     clientes[idxDestino].saldo += monto;
-
-    historial.push_back({"Transferir", origen, destino, monto, clientes[idxOrigen].saldo});
-
+    registrarTransaccion("Transferir", origen, destino, monto, clientes[idxOrigen].saldo);
     cout << "Transferencia exitosa." << endl;
 }
 
 void totales() {
     double total = 0;
-    for (const auto& c : clientes) {
-        total += c.saldo;
+    for (int i = 0; i < numClientes; i++) {
+        total += clientes[i].saldo;
     }
-    cout << "Total de saldos en el banco: " << fixed << setprecision(2) << total << endl;
+    cout << "Total de saldos en el banco: " << total << endl;
 }
 
 void verHistorial() {
-    if (historial.empty()) {
+    if (numTransacciones == 0) {
         cout << "No hay transacciones registradas." << endl;
         return;
     }
-    for (const auto& h : historial) {
-        cout << h.tipo << " | " << h.clienteOrigen;
-        if (h.tipo == "Transferir") cout << " -> " << h.clienteDestino;
-        cout << " | Monto: " << h.monto << " | Nuevo saldo: " << h.nuevoSaldo << endl;
+    for (int i = 0; i < numTransacciones; i++) {
+        cout << historial[i].tipo << " | " << historial[i].clienteOrigen;
+        if (historial[i].tipo == "Transferir") {
+            cout << " -> " << historial[i].clienteDestino;
+        }
+        cout << " | Monto: " << historial[i].monto
+             << " | Nuevo saldo: " << historial[i].nuevoSaldo << endl;
     }
 }
 
